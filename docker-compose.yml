@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: tokenguard
+      POSTGRES_USER: tokenguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Start with make dev to generate a local database password}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    # PostgreSQL 18+ stores cluster files in a major-version-specific
+    # subdirectory, so mount the parent directory for upgrade-compatible data.
+    volumes: [postgres-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tokenguard -d tokenguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  gateway:
+    build: ./services/gateway
+    environment:
+      DATABASE_URL: postgres://tokenguard:${POSTGRES_PASSWORD:?Start with make dev to generate a local database password}@postgres:5432/tokenguard?sslmode=disable
+      DEMO_MODE: "true"
+      GATEWAY_ADDR: :8080
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8080}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  analytics:
+    build: ./services/analytics
+    environment:
+      TOKENGUARD_ANALYTICS_DB: /data/analytics.duckdb
+      DASHBOARD_ORIGIN: http://localhost:${DASHBOARD_PORT:-3000}
+    ports: ["127.0.0.1:${ANALYTICS_PORT:-8000}:8000"]
+    volumes: [analytics-data:/data]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      [./telemetry/collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro]
+    ports:
+      - "127.0.0.1:${OTEL_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318"
+    depends_on:
+      analytics: { condition: service_healthy }
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+      args:
+        VITE_ANALYTICS_URL: http://localhost:${ANALYTICS_PORT:-8000}
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-3000}:3000"]
+    depends_on: [analytics]
+volumes:
+  postgres-data:
+  analytics-data:
