@@ -1,0 +1,22 @@
+[project]
+name = "tokenguard-analytics"
+version = "0.1.0"
+description = "TokenGuard telemetry and economics service"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "duckdb",
+    "polars",
+    "pyarrow",
+    "opentelemetry-proto",
+    "pydantic",
+    "googleapis-common-protos>=1.76.0",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
