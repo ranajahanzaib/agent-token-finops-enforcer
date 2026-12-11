@@ -2,8 +2,8 @@
 
 ## Reporting a Vulnerability
 
-Please do not report security vulnerabilities through public GitHub issues.
+Please do not report security vulnerabilities through public issues or discussions.
 
-Instead, report them via GitHub's private [Security Advisories](../../security/advisories/new) feature. Include as much detail as possible: a description of the issue, steps to reproduce, and potential impact.
+Use GitHub's private [Security Advisories](https://github.com/ranajahanzaib/agent-token-finops-enforcer/security/advisories/new) feature to report a vulnerability. Include a description, steps to reproduce, affected versions, and potential impact. Avoid sharing credentials or personal data in the report.
 
-You can expect an acknowledgment within 48 hours and a resolution timeline once the issue is confirmed.
+The maintainers will review the report and coordinate a response through the advisory.
